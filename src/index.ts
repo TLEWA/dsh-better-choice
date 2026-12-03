@@ -428,6 +428,7 @@ async function handleSideAsk(
   const signal = AbortSignal.any([invocation.signal, timeout])
   let activation: Activation | undefined
   let started = false
+  let rejectedBeforePreparation = false
   // Disposal is idempotent upstream, but only ask once so a cancellation and
   // the finally block cannot race two live handles.
   let disposing: Promise<void> | undefined
@@ -486,6 +487,12 @@ async function handleSideAsk(
     if (text === '') return fail('模型没有返回内容。')
     return { kind: 'success', text }
   } catch (error) {
+    // The checked host reports PROVIDER_CHANGED before preparing the fork.
+    // Only release an unmaterialized reservation for that explicit outcome.
+    rejectedBeforePreparation = !started && childAgent === undefined
+      && supportsFlatActivation(ctx.subagents)
+      && error instanceof Error && error.name === 'SubagentError'
+      && (error as Error & { code?: unknown }).code === 'PROVIDER_CHANGED'
     if (signal.aborted) return fail('旁问已取消。')
     const message = error instanceof Error ? error.message : String(error)
     return fail(`旁问失败：${message}`)
@@ -496,6 +503,8 @@ async function handleSideAsk(
       // even when the result resolved normally or the wait was cancelled. Keep
       // the child guarded until the wind-down finishes.
       await disposeChild()
+      releaseOwnership()
+    } else if (rejectedBeforePreparation) {
       releaseOwnership()
     } else if (typeof ctx.subagents.drainChildren === 'function') {
       // Only pre-rc.2 hosts expose drainChildren. rc.2 removed it and has no
