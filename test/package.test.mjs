@@ -412,6 +412,33 @@ test('bc-ask keeps an rc.2 start failure guarded without draining the root', asy
   assert.deepEqual(harness.drainCalls, [])
 })
 
+test('bc-ask releases only the confirmed pre-admission provider replacement reservation', async () => {
+  const host = await loadHost()
+  const harness = makeHarness(undefined, { flat: true })
+  const { agent } = makeAgent()
+  harness.ctx.subagents.startActivation = async spec => {
+    harness.activations.push(spec)
+    const rejected = new Error('fork provider changed before preparation')
+    rejected.name = 'SubagentError'
+    rejected.code = 'PROVIDER_CHANGED'
+    throw rejected
+  }
+  host.apply(harness.ctx)
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const response = await harness.registered.handler({
+      agent,
+      rawInput: JSON.stringify({ question: 'why?' }),
+      signal: new AbortController().signal,
+    })
+    assert.equal(response.kind, 'error')
+    assert.equal(harness.guardFn({ agent: { id: harness.activations.at(-1).childId } }), undefined)
+  }
+  assert.equal(harness.activations.length, 4)
+  assert.deepEqual(harness.disposals, [])
+  assert.deepEqual(harness.drainCalls, [])
+})
+
 test('bc-ask reports incomplete, aborted, and empty child results', async () => {
   const host = await loadHost()
   const { agent } = makeAgent()

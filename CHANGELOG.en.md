@@ -5,6 +5,12 @@ All notable changes are documented here. This project follows
 
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
+## [Unreleased]
+
+### Fixed
+
+- Release an unused side-question reservation when a newer host reports that the fork provider changed before preparation. Ambiguous startup failures stay guarded.
+
 ## [1.2.2] - 2026-11-12
 
 ### Fixed
