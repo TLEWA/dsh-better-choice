@@ -267,6 +267,21 @@ test('bc-ask starts one fork child with only a trailing user prompt', async () =
   assert.equal(harness.guardFn({ agent }), undefined)
 })
 
+test('bc-ask uses nested activation when a legacy host has both drain methods', async () => {
+  const { apply } = await loadHost()
+  const harness = makeHarness(undefined, { drain: true })
+  harness.ctx.subagents.drainDescendants = async () => assert.fail('must not drain the parent tree')
+  apply(harness.ctx)
+  const { agent } = makeAgent()
+  const result = await harness.registered.handler({
+    agent, rawInput: JSON.stringify(payload), signal: new AbortController().signal,
+  })
+  assert.equal(result.kind, 'success')
+  assert.equal(harness.activations.length, 1)
+  assert.equal(harness.activations[0].request?.parent, agent)
+  assert.equal('parent' in harness.activations[0], false)
+})
+
 test('bc-ask uses the flat activation spec on 0.2.2-rc.2 hosts', async () => {
   const host = await loadHost()
   const harness = makeHarness(undefined, { flat: true })

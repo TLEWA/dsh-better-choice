@@ -5,6 +5,10 @@
 
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
+## [Unreleased]
+
+- 旧版 DSH 同时提供两种清理方法时，旁问仍按旧版嵌套签名启动。
+
 ## [1.2.2] - 2026-11-12
 
 ### 修复
