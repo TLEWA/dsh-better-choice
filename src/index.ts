@@ -148,10 +148,9 @@ interface HostContext {
   logger?: { warn(...values: unknown[]): void }
 }
 
-/** True when the host speaks the 0.2.2-rc.2 flat activation spec. */
+/** Named subagents arrived with the flat spec; legacy hosts also drain descendants. */
 function supportsFlatActivation(subagents: HostContext['subagents']): boolean {
   return typeof subagents.resolveName === 'function'
-    || typeof subagents.drainDescendants === 'function'
 }
 
 /** Child ids that are currently owned by a side question; used by the guard. */

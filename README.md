@@ -235,10 +235,10 @@ npm pack
 manifest 的 `engines.dsh` 声明为 `>=0.2.0-rc.1 <0.3.0-0`，peer 依赖声明为
 `^0.2.0-rc.1`；已在 `0.2.2-rc.1` Web 宿主真机验证。
 
-旁问的 fork 子代理激活同时兼容两种宿主签名：`0.2.2-rc.1` 及更早使用嵌套的
-`request: { parent, agentOptions, prompt }`，`0.2.2-rc.2` 改为把 `parent` / `agentOptions` /
-`prompt` 放在顶层。插件按宿主是否提供 `resolveName` / `drainDescendants` 自动选择，不需要配置；
-rc.2 已用契约单测覆盖，rc.2 宿主正式发布前未做真机验证。
+旁问会在支持 `startActivation` 的宿主上选择对应的发起格式：`0.2.2-rc.1` 使用嵌套的
+`request: { parent, agentOptions, prompt }`，`0.2.2-rc.2` 起的宿主提供 `resolveName`，
+使用顶层的 `parent`、`agentOptions` 和 `prompt`。旧版也可能提供 `drainDescendants`，
+因此不能用它识别参数格式。如果宿主没有 `startActivation`，旁问会提示不支持。
 
 DSH 升级若改动问题卡内部结构：
 

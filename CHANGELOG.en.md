@@ -5,6 +5,10 @@ All notable changes are documented here. This project follows
 
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
+## [Unreleased]
+
+- Use the nested side-ask signature on legacy DSH hosts that expose both drain methods.
+
 ## [1.2.2] - 2026-11-12
 
 ### Fixed

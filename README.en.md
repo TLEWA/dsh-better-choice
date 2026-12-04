@@ -259,11 +259,12 @@ the manifest declares `engines.dsh: >=0.2.0-rc.1 <0.3.0-0`, peer dependencies ar
 declared as `^0.2.0-rc.1`, and it is verified on a real
 `0.2.2-rc.1` web host.
 
-The side-ask fork activation supports both host signatures: `0.2.2-rc.1` and earlier nest
-`request: { parent, agentOptions, prompt }`, while `0.2.2-rc.2` moves `parent` /
-`agentOptions` / `prompt` to the top level. The plugin picks the shape from the host's
-`resolveName` / `drainDescendants` capabilities, with no configuration. rc.2 is covered by
-contract tests; real-host verification waits for its release.
+On hosts with `startActivation`, side asks choose the matching fork signature.
+`0.2.2-rc.1` nests `request: { parent, agentOptions, prompt }`. Hosts from
+`0.2.2-rc.2` with `resolveName` take `parent`, `agentOptions`, and `prompt`
+at the top level. Older hosts can also expose `drainDescendants`, so it does
+not identify the signature. Side asks report that they are unavailable on
+hosts without `startActivation`.
 
 If a DSH upgrade changes the internal card structure:
 
