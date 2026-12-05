@@ -24,7 +24,7 @@ async function loadAnswer() {
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
 }
 
-const { hasAnswer, mergeAnswer, mergeAnswers, noteSelectionFor, recommendedOptions } = await loadAnswer()
+const { hasAnswer, mergeAnswer, mergeAnswers, noteSelectionFor, recommendedOptions, recordedOptionLabel, supportsNormalizedRecommendations } = await loadAnswer()
 
 const single = { id: 'q1', question: 'Pick one', options: [{ label: 'A' }, { label: 'B' }] }
 const multi = { id: 'q2', question: 'Pick many', multiSelect: true, options: [{ label: 'A' }, { label: 'B' }] }
@@ -164,4 +164,27 @@ test('recommended markers preselect every marked option only for multi-select', 
   assert.deepEqual(recommendedOptions({ ...marked, multiSelect: false }), ['A (recommended)'])
   assert.deepEqual(recommendedOptions({ id: 'q', question: 'Pick', options: [{ label: 'A' }] }), [])
   assert.deepEqual(recommendedOptions({ id: 'q', question: 'Pick' }), [])
+})
+
+
+test('recommendation wire policy follows the host, with legacy fallback for unknown metadata', () => {
+  for (const version of [undefined, 'invalid', '0.2.2-rc.5', '0.2.3-alpha.3']) {
+    assert.equal(supportsNormalizedRecommendations(version), false)
+  }
+  for (const version of ['0.2.3-alpha.4', '0.2.3-alpha.10+build', '0.2.3-rc.1', '0.2.3', '0.2.4-alpha.1']) {
+    assert.equal(supportsNormalizedRecommendations(version), true)
+  }
+})
+
+test('modern recommendation normalization preserves collisions, order, and note attribution', () => {
+  const item = { ...multi, options: [{ label: 'A (Recommended)' }, { label: 'A' }, { label: 'B（推荐）' }] }
+  const value = draft({ selected: ['B（推荐）', 'A (Recommended)'], notes: { 'B（推荐）': 'note' } })
+  assert.deepEqual(mergeAnswers([value], [item]).answers[0].selected, ['B（推荐）', 'A (Recommended)'])
+  assert.deepEqual(mergeAnswers([value], [item], true).answers[0], {
+    id: 'q2', selected: ['B', 'A (Recommended)'], custom: '选项 3: note',
+  })
+  assert.equal(recordedOptionLabel(item, 'A'), 'A')
+  assert.equal(recordedOptionLabel(item, 'B'), 'B（推荐）')
+  assert.equal(recordedOptionLabel(item, 'B（推荐）'), 'B（推荐）')
+  assert.equal(recordedOptionLabel(item, 'unrecognized'), 'unrecognized')
 })
