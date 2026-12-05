@@ -193,6 +193,8 @@ recommended-label parsing, countdown, free-form row, and submit logic are preser
 Only the per-option note editor and the bottom side-ask thread are added. Styles are
 derived from the official card CSS with a `bc_` prefix.
 
+On DSH 0.2.3-alpha.4 and later hosts using the new format, submitted labels omit the recommendation suffix unless that would collide with another option. Older hosts keep the original labels.
+
 ### Host: a read-only side-ask command
 
 The side ask runs through this plugin's own `bc-ask` command. The client serializes the

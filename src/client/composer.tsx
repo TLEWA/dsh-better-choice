@@ -7,7 +7,7 @@ import {
   IconChevronRightOutlineRegular, IconChevronUpOutlineRegular, IconCloseOutlineRegular,
   IconEditOutlineRegular, MarkdownText,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import { hasAnswer, mergeAnswers, noteOf, noteSelectionFor, parseRecommendedLabel, recommendedOptions } from './answer.ts'
+import { hasAnswer, mergeAnswers, noteOf, noteSelectionFor, parseRecommendedLabel, recommendedOptions, recordedOptionLabel, supportsNormalizedRecommendations } from './answer.ts'
 import type { QuestionNoteCarrier, QuestionNoteItem } from './carrier.ts'
 import type {
   QuestionNoteDraftAnswer, QuestionNoteDraftBakedActions, QuestionNoteDraftState,
@@ -235,7 +235,7 @@ function QuestionNoteFlow({ pending, t, useStore, actions, sessionId, session }:
       const custom = answer?.custom ?? ''
       const recommended = review === undefined ? recommendedOptions(item) : []
       return {
-        selected: answer === undefined ? recommended : [...answer?.selected ?? []],
+        selected: answer === undefined ? recommended : answer.selected.map(label => recordedOptionLabel(item, label)),
         notes: {},
         custom,
         // A recorded answer with no selection and no custom text was skipped.
@@ -563,7 +563,8 @@ function QuestionNoteFlow({ pending, t, useStore, actions, sessionId, session }:
     // selections names its question position, a note outside the selection is
     // marked `(未选) label:`, and a single-select custom answer drops the
     // selection (official semantics).
-    const answer = mergeAnswers(values, questions)
+    const boot = Reflect.get(globalThis, '__DSH_BOOT__') as { release?: { version?: unknown } } | undefined
+    const answer = mergeAnswers(values, questions, supportsNormalizedRecommendations(boot?.release?.version))
     setBusy('answer')
     setError(null)
     // The external-store render can lag the carrier as a timed call continues.
