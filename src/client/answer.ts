@@ -59,7 +59,10 @@ export function recordedOptionLabel(item: QuestionNoteItem, label: string): stri
 
 function submittedOptionLabel(item: QuestionNoteItem, label: string): string {
   const stripped = parseRecommendedLabel(label).label
-  return (item.options ?? []).some(option => option.label === stripped) ? label : stripped
+  const collides = (item.options ?? []).some(option =>
+    option.label === stripped || (option.label !== label && parseRecommendedLabel(option.label).label === stripped),
+  )
+  return collides ? label : stripped
 }
 
 /**

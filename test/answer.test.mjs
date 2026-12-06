@@ -188,3 +188,24 @@ test('modern recommendation normalization preserves collisions, order, and note 
   assert.equal(recordedOptionLabel(item, 'B（推荐）'), 'B（推荐）')
   assert.equal(recordedOptionLabel(item, 'unrecognized'), 'unrecognized')
 })
+
+test('distinct recommendation markers preserve the selected option and its notes', () => {
+  const first = 'A (Recommended)', second = 'A（推荐）', unique = 'B（推荐）'
+  const item = { ...multi, options: [
+    { label: first, description: 'First path' },
+    { label: second, description: 'Second path' },
+    { label: unique },
+  ] }
+  const one = draft({ selected: [second], notes: { [second]: 'second note' } })
+  assert.deepEqual(mergeAnswers([one], [item], true).answers[0], {
+    id: 'q2', selected: [second], custom: 'second note',
+  })
+  const both = draft({ selected: [second, first, unique], notes: {
+    [second]: 'second note', [first]: 'first note', [unique]: 'unique note',
+  } })
+  const result = mergeAnswers([both], [item], true).answers[0]
+  assert.deepEqual(result.selected, [second, first, 'B'])
+  assert.equal(result.custom, '选项 2: second note\n选项 1: first note\n选项 3: unique note')
+  assert.deepEqual(result.selected.map(label => recordedOptionLabel(item, label)), [second, first, unique])
+  assert.deepEqual(mergeAnswers([both], [item]).answers[0].selected, [second, first, unique])
+})
