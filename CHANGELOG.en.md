@@ -5,6 +5,12 @@ All notable changes are documented here. This project follows
 
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
+## [Unreleased]
+
+- Preserve each original label when two recommendations normalize to the same label, so submitted choices and restored notes keep their identity.
+
+- Match the host’s submitted recommendation labels on DSH 0.2.3-alpha.4 and newer supported hosts, while preserving legacy behavior and distinguishing conflicting labels.
+
 ## [1.2.3] - 2026-12-04
 
 - Use the nested side-ask signature on legacy DSH hosts that expose both drain methods.

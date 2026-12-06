@@ -35,6 +35,36 @@ export function parseRecommendedLabel(label: string): { label: string; recommend
     : { label, recommended: false }
 }
 
+/** Whether this host's stock card submits recommendation-free labels. */
+export function supportsNormalizedRecommendations(version: unknown): boolean {
+  if (typeof version !== 'string') return false
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)\.(\d+))?(?:\+[\w.-]+)?$/.exec(version)
+  if (match === null) return false
+  const current = match.slice(1, 4).map(Number)
+  const minimum = [0, 2, 3]
+  for (let i = 0; i < minimum.length; i++) {
+    if (current[i] !== minimum[i]) return current[i]! > minimum[i]!
+  }
+  return match[4] === undefined || match[4] === 'rc' || match[4] === 'beta'
+    || (match[4] === 'alpha' && Number(match[5]) >= 4)
+}
+
+/** Exact option names take precedence when resolving historical wire values. */
+export function recordedOptionLabel(item: QuestionNoteItem, label: string): string {
+  const options = item.options ?? []
+  return options.find(option => option.label === label)?.label
+    ?? options.find(option => parseRecommendedLabel(option.label).label === label)?.label
+    ?? label
+}
+
+function submittedOptionLabel(item: QuestionNoteItem, label: string): string {
+  const stripped = parseRecommendedLabel(label).label
+  const collides = (item.options ?? []).some(option =>
+    option.label === stripped || (option.label !== label && parseRecommendedLabel(option.label).label === stripped),
+  )
+  return collides ? label : stripped
+}
+
 /**
  * Labels the official composer preselects: every marked option in a
  * multi-select question, but only a marked first option in single-select.
@@ -168,6 +198,11 @@ export function mergeAnswer(
 export function mergeAnswers(
   values: readonly QuestionNoteDraftAnswer[],
   questions: readonly QuestionNoteItem[],
+  normalizeRecommendations = false,
 ): QuestionNoteAnswer {
-  return { answers: questions.map((item, index) => mergeAnswer(values[index], item)) }
+  return { answers: questions.map((item, index) => {
+    const answer = mergeAnswer(values[index], item)
+    if (!normalizeRecommendations) return answer
+    return { ...answer, selected: answer.selected.map(label => submittedOptionLabel(item, label)) }
+  }) }
 }
